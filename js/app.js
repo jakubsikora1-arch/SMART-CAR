@@ -43,6 +43,42 @@ $("mediaPrev").addEventListener("click",()=>playStation((currentStation<=0?stati
 $("openMusic").addEventListener("click",()=>{window.location.href="music://";setTimeout(()=>window.open("https://music.apple.com/","_blank","noopener"),500)});
 function openMap(type){const q=$("destination").value.trim();if(!q){toast("Zadej nejprve cíl cesty.");$("destination").focus();return}const url=type==="google"?`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(q)}`:`https://maps.apple.com/?daddr=${encodeURIComponent(q)}&dirflg=d`;window.open(url,"_blank","noopener")}
 $("googleMaps").addEventListener("click",()=>openMap("google"));$("appleMaps").addEventListener("click",()=>openMap("apple"));
-function setView(id){document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active",v.id===id));document.querySelectorAll(".bottom-nav button").forEach(b=>b.classList.toggle("selected",b.dataset.view===id));if(id==="diagnostics")renderLive()}
+let screenDimEnabled=false,screenDimSupported=typeof window.bluetooth?.setScreenDimEnabled==="function";
+function updateScreenDimButton(){
+ const button=$("screenDimButton");if(!button)return;
+ button.classList.toggle("enabled",screenDimEnabled);
+ button.setAttribute("aria-pressed",String(screenDimEnabled));
+ button.setAttribute("aria-label",screenDimEnabled?"Zakázat automatické zhasnutí displeje":"Povolit automatické zhasnutí displeje");
+ button.title=screenDimSupported?(screenDimEnabled?"Displej zůstane aktivní":"Povolit automatické zhasnutí displeje"):"Funkce není dostupná – otevři SMART-CAR v Bluefy";
+ button.textContent=screenDimEnabled?"☀":"◐";
+ button.disabled=!screenDimSupported;
+}
+async function setScreenDim(enabled,manual=false){
+ const api=window.bluetooth?.setScreenDimEnabled;
+ if(typeof api!=="function"){
+  screenDimSupported=false;screenDimEnabled=false;updateScreenDimButton();
+  if(manual)toast("Ovládání displeje není dostupné. Zkontroluj, zda aplikaci používáš v Bluefy.");
+  return false;
+ }
+ try{
+  const result=api.call(window.bluetooth,enabled);
+  if(result&&typeof result.then==="function")await result;
+  screenDimSupported=true;screenDimEnabled=!!enabled;updateScreenDimButton();
+  if(manual)toast(enabled?"Automatické zhasnutí displeje vypnuto":"Automatické zhasnutí displeje povoleno");
+  return true;
+ }catch(error){
+  log("Bluefy screen dim API: "+error.message);
+  if(manual)toast("Bluefy odmítl změnu nastavení displeje.");
+  return false;
+ }
+}
+$("screenDimButton").addEventListener("click",()=>void setScreenDim(!screenDimEnabled,true));
+function setView(id){
+ document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active",v.id===id));
+ document.querySelectorAll(".bottom-nav button").forEach(b=>b.classList.toggle("selected",b.dataset.view===id));
+ if(id==="diagnostics")renderLive();
+ // Dashboard keeps the display awake; other sections restore normal auto-dimming.
+ void setScreenDim(id==="dashboard");
+}
 document.querySelectorAll(".bottom-nav button").forEach(b=>b.addEventListener("click",()=>setView(b.dataset.view)));
 const freshness=document.createElement("span");freshness.id="dataFreshness";freshness.className="data-freshness";freshness.textContent="OBD odpojeno";document.querySelector(".topbar").append(freshness);clock();setInterval(clock,10000);setInterval(updateFreshness,1000);render();renderLive();supportStatus();updateFreshness();if("serviceWorker"in navigator)navigator.serviceWorker.register("./sw.js").catch(e=>log("Service worker: "+e.message));
