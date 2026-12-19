@@ -81,4 +81,4 @@ function setView(id){
  void setScreenDim(id==="dashboard");
 }
 document.querySelectorAll(".bottom-nav button").forEach(b=>b.addEventListener("click",()=>setView(b.dataset.view)));
-const freshness=document.createElement("span");freshness.id="dataFreshness";freshness.className="data-freshness";freshness.textContent="OBD odpojeno";document.querySelector(".topbar").append(freshness);clock();setInterval(clock,10000);setInterval(updateFreshness,1000);render();renderLive();supportStatus();updateFreshness();if("serviceWorker"in navigator)navigator.serviceWorker.register("./sw.js").catch(e=>log("Service worker: "+e.message));
+const freshness=document.createElement("span");freshness.id="dataFreshness";freshness.className="data-freshness";freshness.textContent="OBD odpojeno";document.querySelector(".topbar").append(freshness);clock();setInterval(clock,10000);setInterval(updateFreshness,1000);render();renderLive();supportStatus();void setScreenDim(document.querySelector(".view.active")?.id==="dashboard");updateFreshness();if("serviceWorker"in navigator)navigator.serviceWorker.register("./sw.js").catch(e=>log("Service worker: "+e.message));
