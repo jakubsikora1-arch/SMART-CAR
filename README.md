@@ -20,6 +20,13 @@ Bluefy musí v dané verzi zpřístupňovat Web Bluetooth API (navigator.bluetoo
 - Internetové rádio, otevření Apple Music, předání cíle do Google/Apple Maps.
 - PWA manifest a Service Worker.
 
+## Ovládání zhasnutí displeje v Bluefy
+- V režimu Dashboard se automatické zhasnutí displeje standardně zakáže pomocí Bluefy API `bluetooth.setScreenDimEnabled(true)`.
+- Po přepnutí do Rádio, Apple Music, Navigace nebo Diagnostika se obnoví standardní automatické zhasínání (`false`).
+- Tlačítko ☀ / ◐ v horní liště umožňuje ruční přepnutí. Ruční volba platí do další změny sekce, kdy se znovu použije automatické pravidlo.
+- Funkce je dostupná pouze v Bluefy s podporou jeho proprietárního API. V jiném prohlížeči je tlačítko neaktivní.
+- Jde o zákaz automatického uspání/zhasnutí displeje; nezaručuje běh JavaScriptu ani BLE komunikace na pozadí.
+
 ## Nasazení
 GitHub Pages: Settings → Pages → Deploy from branch → main / root. Web Bluetooth vyžaduje zabezpečený kontext HTTPS. Service Worker cache se aktualizuje po nasazení; při staré verzi aplikace zavři kartu Bluefy a načti stránku znovu.
 
