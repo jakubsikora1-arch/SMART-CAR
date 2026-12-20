@@ -1,7 +1,7 @@
 import {BleTransport} from "./bluetooth.js";
 import {PID,hexPid,parsePidResponse,parseSupportedPids,decodeDtc} from "./obd-parser.js";
 const $=id=>document.getElementById(id),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const ble=new BleTransport(log);let elm=null,supported=new Set(),values={},pollTimer=null,pollBusy=false,actionBusy=false,pollCycles=0,optionalCursor=0,tempMode=0,consMode=0,currentStation=-1,pageSuspended=document.hidden,lastDataAt=0;
+const ble=new BleTransport(log);let elm=null,supported=new Set(),values={},pollTimer=null,pollBusy=false,actionBusy=false,pollCycles=0,optionalCursor=0,consMode=0,currentStation=-1,pageSuspended=document.hidden,lastDataAt=0;
 const averageSamples=[],sampleKeys=Object.keys(PID);
 function log(message){console.info("[OBD SMART]",message)}
 function toast(message){const el=$("toast");el.textContent=message;el.classList.add("show");clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove("show"),3000)}
@@ -12,8 +12,8 @@ function makeDial(ticks,max,labelId,groupId){const g=$(groupId),labels=$(labelId
 makeDial(16,8,"rpmLabels","rpmTicks");makeDial(22,220,"speedLabels","speedTicks");
 function setGauge(prefix,value,max){const angle=-135+clamp((value||0)/max,0,1)*270,[x,y]=polar(180,180,128,angle);$(prefix+"Needle").setAttribute("x2",x);$(prefix+"Needle").setAttribute("y2",y);const circumference=2*Math.PI*145*270/360;$(prefix+"Arc").style.strokeDasharray=`${circumference*clamp((value||0)/max,0,1)} ${circumference}`}
 function fuelConsumption(){let lph=Number.isFinite(values.fuelRate)?values.fuelRate:null,source="PID 015E";if(lph===null&&Number.isFinite(values.maf)&&values.maf>=0){lph=values.maf*3600/(14.7*745);source="odhad z MAF"}if(!Number.isFinite(lph)||lph<0||lph>100)return{};const current=Number.isFinite(values.speed)&&values.speed>1?lph/values.speed*100:null;return{lph,current,source}}
-function render(){const v=values;setGauge("rpm",v.rpm,8000);setGauge("speed",v.speed,220);$("rpmDigital").textContent=Number.isFinite(v.rpm)?fmt(v.rpm/1000,1):"—";$("speedDigital").textContent=Number.isFinite(v.speed)?fmt(v.speed):"—";$("rpmValue").innerHTML=Number.isFinite(v.rpm)?fmt(v.rpm)+" <small>RPM</small>":"— <small>RPM</small>";$("speedValue").innerHTML=Number.isFinite(v.speed)?fmt(v.speed)+" <small>km/h</small>":"— <small>km/h</small>";const temp=tempMode===0?v.coolant:v.intake;$("tempTitle").textContent=tempMode===0?"Chladicí kapalina":"Nasávaný vzduch";$("tempValue").textContent=Number.isFinite(temp)?fmt(temp)+" °C":"— °C";const fuel=fuelConsumption(),shown=consMode===0?fuel.current:consMode===1?(averageSamples.length?averageSamples.reduce((a,b)=>a+b,0)/averageSamples.length:null):fuel.lph;$("consTitle").textContent=["Spotřeba – aktuální","Spotřeba – průměrná","Spotřeba – volnoběh"][consMode];$("consValue").innerHTML=Number.isFinite(shown)?fmt(shown,1)+` <small>${consMode===2?"l/h":"l/100 km"}</small>`:`— <small>${consMode===2?"l/h":"l/100 km"}</small>`;$("voltageValue").textContent=Number.isFinite(v.voltage)?fmt(v.voltage,1)+" V":"— V";$("loadValue").textContent=Number.isFinite(v.load)?fmt(v.load)+" %":"— %";$("rangeValue").textContent=Number.isFinite(v.fuel)?fmt(v.fuel*4.8)+" km":"— km"}
-$("tempToggle").addEventListener("click",()=>{tempMode=1-tempMode;render()});$("consumptionToggle").addEventListener("click",()=>{consMode=(consMode+1)%3;render()});
+function render(){const v=values;setGauge("rpm",v.rpm,8000);setGauge("speed",v.speed,220);$("rpmDigital").textContent=Number.isFinite(v.rpm)?fmt(v.rpm/1000,1):"—";$("speedDigital").textContent=Number.isFinite(v.speed)?fmt(v.speed):"—";$("rpmValue").innerHTML=Number.isFinite(v.rpm)?fmt(v.rpm)+" <small>RPM</small>":"— <small>RPM</small>";$("speedValue").innerHTML=Number.isFinite(v.speed)?fmt(v.speed)+" <small>km/h</small>":"— <small>km/h</small>";$("tempValue").textContent=Number.isFinite(v.coolant)?fmt(v.coolant)+" °C":"— °C";$("intakeValue").textContent=Number.isFinite(v.intake)?fmt(v.intake)+" °C":"— °C";const fuel=fuelConsumption(),shown=consMode===0?fuel.current:consMode===1?(averageSamples.length?averageSamples.reduce((a,b)=>a+b,0)/averageSamples.length:null):fuel.lph;$("consTitle").textContent=["Spotřeba – aktuální","Spotřeba – průměrná","Spotřeba – volnoběh"][consMode];$("consValue").innerHTML=Number.isFinite(shown)?fmt(shown,1)+` <small>${consMode===2?"l/h":"l/100 km"}</small>`:`— <small>${consMode===2?"l/h":"l/100 km"}</small>`;$("voltageValue").textContent=Number.isFinite(v.voltage)?fmt(v.voltage,1)+" V":"— V";$("loadValue").textContent=Number.isFinite(v.load)?fmt(v.load)+" %":"— %";$("rangeValue").textContent=Number.isFinite(v.fuel)?fmt(v.fuel*4.8)+" km":"— km"}
+$("consumptionToggle").addEventListener("click",()=>{consMode=(consMode+1)%3;render()});
 function setConnection(online,name="ELM327 BLE"){$("bleButton").classList.toggle("connected",online);$("bleLabel").textContent=online?(name||"BLE připojeno"):"BLE odpojeno";$("diagState").textContent=online?"Adaptér připojen":"Adaptér není připojen";$("readDtc").disabled=!online;$("clearDtc").disabled=!online;if(!online){values={};supported.clear();render();renderLive()}}
 function supportStatus(){const ok=!!(isSecureContext&&navigator.bluetooth?.requestDevice);$("bleLabel").textContent=ok?"BLE odpojeno":"BLE nedostupné – otevři v Bluefy";$("bleButton").title=ok?"Připojit ELM327 přes Bluefy":"Web Bluetooth není dostupné v tomto prohlížeči"}
 function setValue(key,value){if(Number.isFinite(value)){values[key]=value;lastDataAt=Date.now();updateFreshness()}}
@@ -34,43 +34,74 @@ function renderLive(){const grid=$("liveGrid");if(!grid)return;grid.innerHTML=""
 async function withDiagnostic(action){if(!elm||actionBusy)return;actionBusy=true;stopPolling();try{await action()}catch(e){toast(e.message)}finally{actionBusy=false;if(elm&&!elm.desynchronized)startPolling();else if(elm?.desynchronized)await disconnect()}}
 $("readDtc").addEventListener("click",()=>withDiagnostic(async()=>{const codes=decodeDtc(await elm.command("03",5000));$("dtcList").textContent=codes.length?codes.join(" · "):"ECU nevrátila žádné uložené kódy."}));
 $("clearDtc").addEventListener("click",()=>{if(!confirm("Vymazat uložené chybové kódy motoru? Před vymazáním si je poznamenej."))return;withDiagnostic(async()=>{$("dtcList").textContent="Odpověď ECU: "+await elm.command("04",5000)})});
-const stations=[{name:"KISS",desc:"Hudba, která tě baví",url:"https://icecast1.play.cz/kiss128.mp3"},{name:"Evropa 2",desc:"České hity a novinky",url:"https://playerservices.streamtheworld.com/api/livestream-redirect/EVROPA2AAC.aac"},{name:"SPIN",desc:"Hip-hop a urban",url:"https://icecast1.play.cz/spin128.mp3"},{name:"Radiožurnál",desc:"Český rozhlas – Radiožurnál",url:"https://rozhlas.stream/Radiozurnal.mp3"},{name:"ČRo Dvojka",desc:"Český rozhlas – Dvojka",url:"https://rozhlas.stream/Dvojka.mp3"},{name:"Frekvence 1",desc:"Zábava a hity",url:"https://icecast1.play.cz/frekvence1-128.mp3"}],audio=$("radioAudio");
+const stations=[
+{name:"KISS",desc:"Hudba, která tě baví",urls:["https://stream.rcs.revma.com/asn0cmvb938uv","https://icecast4.play.cz/kiss128.mp3"]},
+{name:"Evropa 2",desc:"České hity a novinky",urls:["https://ice.actve.net/fm-evropa2-128","https://playerservices.streamtheworld.com/api/livestream-redirect/EVROPA2AAC.aac"]},
+{name:"SPIN",desc:"Hip-hop a urban",urls:["https://icecast4.play.cz/spin128.mp3","https://icecast1.play.cz/spin128.mp3"]},
+{name:"Radiožurnál",desc:"Český rozhlas – Radiožurnál",urls:["https://rozhlas.stream/radiozurnal_mp3_128.mp3","https://rozhlas.stream/radiozurnal_aac_128.aac"]},
+{name:"ČRo Dvojka",desc:"Český rozhlas – Dvojka",urls:["https://rozhlas.stream/dvojka.mp3","https://rozhlas.stream/Dvojka.mp3"]},
+{name:"Frekvence 1",desc:"Zábava a hity",urls:["https://ice.actve.net/fm-frekvence1-128","https://playerservices.streamtheworld.com/api/livestream-redirect/FREKVENCE1.mp3"]}
+],audio=$("radioAudio");
 stations.forEach((s,i)=>{const b=document.createElement("button");b.className="station";const name=document.createElement("strong"),desc=document.createElement("small");name.textContent=s.name;desc.textContent=s.desc;b.append(name,desc);b.addEventListener("click",()=>playStation(i));$("stationGrid").append(b)});
-async function playStation(i){const s=stations[i];try{audio.src=s.url;await audio.play();currentStation=i;$("radioCurrent").textContent=s.name;$("radioStatus").textContent="Přehrávání streamu";$("nowTitle").textContent=s.name;$("nowSubtitle").textContent="Internetové rádio";document.querySelectorAll(".station").forEach((el,n)=>el.classList.toggle("active",n===i));toast("Přehrávání: "+s.name)}catch(e){$("radioStatus").textContent="Stream se nepodařilo spustit";toast("Stream není dostupný nebo jej vysílatel blokuje.")}}
-$("radioStop").addEventListener("click",()=>{audio.pause();audio.removeAttribute("src");currentStation=-1;$("radioStatus").textContent="Zastaveno";$("nowTitle").textContent="Nic nehraje";$("mediaPlay").textContent="▶"});
+async function playStation(i){
+ const s=stations[i];audio.pause();audio.removeAttribute("src");audio.load();
+ currentStation=i;$("radioCurrent").textContent=s.name;$("radioStatus").textContent="Připojuji stream…";
+ for(let n=0;n<s.urls.length;n++){
+  try{
+   audio.src=s.urls[n];audio.load();
+   await new Promise((resolve,reject)=>{
+    const timer=setTimeout(()=>reject(new Error("Timeout streamu")),9000);
+    const ok=()=>{clearTimeout(timer);cleanup();resolve()};
+    const fail=()=>{clearTimeout(timer);cleanup();reject(new Error(audio.error?.message||"Chyba přehrávání"))};
+    const cleanup=()=>{audio.removeEventListener("playing",ok);audio.removeEventListener("error",fail)};
+    audio.addEventListener("playing",ok,{once:true});audio.addEventListener("error",fail,{once:true});
+    audio.play().catch(fail);
+   });
+   $("radioStatus").textContent="Přehrávání streamu";$("nowTitle").textContent=s.name;$("nowSubtitle").textContent="Internetové rádio";
+   $("mediaPlay").textContent="Ⅱ";document.querySelectorAll(".station").forEach((el,k)=>el.classList.toggle("active",k===i));toast("Přehrávání: "+s.name);return;
+  }catch(e){log("Radio "+s.name+" stream "+(n+1)+": "+e.message);audio.pause();audio.removeAttribute("src");audio.load()}
+ }
+ currentStation=-1;$("radioStatus").textContent="Stream nedostupný – zkus jinou stanici";
+ toast("Nepodařilo se spustit "+s.name+". Vysílatel může stream blokovat nebo změnit adresu.");
+}
+audio.addEventListener("ended",()=>{$("mediaPlay").textContent="▶"});
+audio.addEventListener("pause",()=>{$("mediaPlay").textContent="▶"});
+audio.addEventListener("playing",()=>{$("mediaPlay").textContent="Ⅱ"});
+$("radioStop").addEventListener("click",()=>{audio.pause();audio.removeAttribute("src");currentStation=-1;$("radioStatus").textContent="Zastaveno";$("nowTitle").textContent="Nic nehraje";$("nowSubtitle").textContent="Vyber rádio nebo Apple Music";$("mediaPlay").textContent="▶"});
 $("mediaPlay").addEventListener("click",()=>{if(currentStation<0){toast("Nejprve vyber internetové rádio.");return}if(audio.paused)audio.play().then(()=>$("mediaPlay").textContent="Ⅱ").catch(()=>{});else{audio.pause();$("mediaPlay").textContent="▶"}});
 $("mediaPrev").addEventListener("click",()=>playStation((currentStation<=0?stations.length-1:currentStation-1)));$("mediaNext").addEventListener("click",()=>playStation((currentStation+1)%stations.length));
 $("openMusic").addEventListener("click",()=>{window.location.href="music://";setTimeout(()=>window.open("https://music.apple.com/","_blank","noopener"),500)});
 function openMap(type){const q=$("destination").value.trim();if(!q){toast("Zadej nejprve cíl cesty.");$("destination").focus();return}const url=type==="google"?`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(q)}`:`https://maps.apple.com/?daddr=${encodeURIComponent(q)}&dirflg=d`;window.open(url,"_blank","noopener")}
 $("googleMaps").addEventListener("click",()=>openMap("google"));$("appleMaps").addEventListener("click",()=>openMap("apple"));
-let screenDimEnabled=false,screenDimSupported=typeof window.bluetooth?.setScreenDimEnabled==="function";
+let screenDimEnabled=false,screenDimSupported=false;
+function bluefyBluetoothApi(){
+ if(window.bluetooth&&typeof window.bluetooth.setScreenDimEnabled==="function")return window.bluetooth;
+ if(typeof bluetooth!=="undefined"&&bluetooth&&typeof bluetooth.setScreenDimEnabled==="function")return bluetooth;
+ return null;
+}
 function updateScreenDimButton(){
  const button=$("screenDimButton");if(!button)return;
  button.classList.toggle("enabled",screenDimEnabled);
  button.setAttribute("aria-pressed",String(screenDimEnabled));
- button.setAttribute("aria-label",screenDimEnabled?"Zakázat automatické zhasnutí displeje":"Povolit automatické zhasnutí displeje");
- button.title=screenDimSupported?(screenDimEnabled?"Displej zůstane aktivní":"Povolit automatické zhasnutí displeje"):"Funkce není dostupná – otevři SMART-CAR v Bluefy";
+ button.setAttribute("aria-label",screenDimEnabled?"Povolit automatické zhasnutí displeje":"Zakázat automatické zhasnutí displeje");
+ button.title=screenDimSupported?(screenDimEnabled?"Automatické zhasnutí zakázáno":"Automatické zhasnutí povoleno"):"Ovládání vyžaduje Bluefy";
  button.textContent=screenDimEnabled?"☀":"◐";
- button.disabled=!screenDimSupported;
+ button.disabled=false;
 }
 async function setScreenDim(enabled,manual=false){
- const api=window.bluetooth?.setScreenDimEnabled;
- if(typeof api!=="function"){
-  screenDimSupported=false;screenDimEnabled=false;updateScreenDimButton();
-  if(manual)toast("Ovládání displeje není dostupné. Zkontroluj, zda aplikaci používáš v Bluefy.");
+ const api=bluefyBluetoothApi();
+ if(!api){
+  screenDimSupported=false;updateScreenDimButton();
+  if(manual)toast("Bluefy API není dostupné. Otevři SMART-CAR přímo v Bluefy.");
   return false;
  }
  try{
-  const result=api.call(window.bluetooth,enabled);
+  const result=api.setScreenDimEnabled(!!enabled);
   if(result&&typeof result.then==="function")await result;
   screenDimSupported=true;screenDimEnabled=!!enabled;updateScreenDimButton();
-  if(manual)toast(enabled?"Automatické zhasnutí displeje vypnuto":"Automatické zhasnutí displeje povoleno");
+  if(manual)toast(enabled?"Automatické zhasnutí zakázáno":"Automatické zhasnutí povoleno");
   return true;
- }catch(error){
-  log("Bluefy screen dim API: "+error.message);
-  if(manual)toast("Bluefy odmítl změnu nastavení displeje.");
-  return false;
- }
+ }catch(error){log("Bluefy screen dim API: "+error.message);if(manual)toast("Bluefy odmítl změnu nastavení displeje.");return false}
 }
 $("screenDimButton").addEventListener("click",()=>void setScreenDim(!screenDimEnabled,true));
 function setView(id){
