@@ -8,16 +8,16 @@ Aplikaci otevírej přímo v prohlížeči **Bluefy** přes HTTPS GitHub Pages. 
 Bluefy musí v dané verzi zpřístupňovat Web Bluetooth API (navigator.bluetooth). Dostupnost API a kvalita BLE spojení závisejí na verzi Bluefy, iOS a konkrétním adaptéru; nelze garantovat absolutní stabilitu.
 
 ## Funkce
-- Dva kruhové přístroje: rychlost a otáčky.
+- Dva kruhové přístroje: rychlost a otáčky; responzivní landscape/portrait rozvržení bez panelu klimatizace, tlaku pneumatik, teploty oleje a jízdního režimu.
 - BLE komunikace ELM327 přes Web Bluetooth, automatické hledání GATT write/notify charakteristik.
 - Sekvenční fronta ELM327, ukončení relace při timeoutu a ochrana před přiřazením opožděné odpovědi k jinému PID.
 - Zjišťování podporovaných PID (bitmapy 0100/0120/0140) a dotazování jen na podporované parametry.
 - Živá data: RPM, rychlost, teplota chladicí kapaliny a nasávaného vzduchu, zatížení motoru, MAF, hladina paliva, korekce směsi a další podporované PID.
 - Průtok paliva PID 015E (L/h); okamžitá spotřeba v l/100 km při jízdě. Při nedostupnosti PID 015E se používá orientační odhad z MAF.
-- Dotykové přepínání teploty (chladicí kapalina / nasávaný vzduch).
+- Současné zobrazení teploty chladicí kapaliny a nasávaného vzduchu.
 - Dotykové přepínání spotřeby (aktuální / klouzavý průměr / volnoběh v l/h).
 - Čtení a mazání standardních DTC motoru (Mode 03/04).
-- Internetové rádio, otevření Apple Music, předání cíle do Google/Apple Maps.
+- Internetové rádio s alternativními stream URL a automatickým přechodem na záložní stream, otevření Apple Music, předání cíle do Google/Apple Maps.
 - PWA manifest a Service Worker.
 
 ## Ovládání zhasnutí displeje v Bluefy
