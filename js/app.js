@@ -118,7 +118,7 @@ window.OBDSMART={
  setConsumptionView(mode){const modes={current:0,average:1,idle:2};if(!(mode in modes))return false;consMode=modes[mode];render();return true},
  playRadio(name){const normalized=String(name||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();const index=stations.findIndex(s=>s.name.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase()===normalized||s.name.toLowerCase().includes(normalized));if(index<0)return false;setView("radio");void playStation(index);return true},
  openNavigation(query,type){const q=String(query||"").trim();if(!q)return false;$( "destination" ).value=q;setView("navigation");if(type==="google"||type==="apple")openMap(type);return true},
- openAppleMusic(query){const q=String(query||"").trim();const url=q?"https://music.apple.com/search?term="+encodeURIComponent(q):"https://music.apple.com/";setView("music");window.open(url,"_blank","noopener");return true}
+ openAppleMusic(query){const q=String(query||"").trim();const url=q?"https://music.apple.com/search?term="+encodeURIComponent(q):"https://music.apple.com/";setView("music");window.location.assign(url);return true}
 };
 
 const freshness=document.createElement("span");freshness.id="dataFreshness";freshness.className="data-freshness";freshness.textContent="OBD odpojeno";document.querySelector(".topbar").append(freshness);clock();setInterval(clock,10000);setInterval(updateFreshness,1000);render();renderLive();supportStatus();void setScreenDim(document.querySelector(".view.active")?.id==="dashboard");updateFreshness();if("serviceWorker"in navigator)navigator.serviceWorker.register("./sw.js").catch(e=>log("Service worker: "+e.message));
