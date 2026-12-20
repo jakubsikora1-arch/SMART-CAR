@@ -1,7 +1,7 @@
-const CACHE = "obd-smart-v4-realtime-voice";
+const CACHE = "obd-smart-v5-system-speech";
 const FILES = [
   "./", "./index.html", "./manifest.json", "./css/app.css",
-  "./js/app.js", "./js/voice-assistant.js", "./js/assistant-config.js", "./js/bluetooth.js", "./js/elm327.js", "./js/obd-parser.js"
+  "./js/app.js", "./js/voice-assistant.js", "./js/bluetooth.js", "./js/elm327.js", "./js/obd-parser.js"
 ];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)).then(() => self.skipWaiting()));
