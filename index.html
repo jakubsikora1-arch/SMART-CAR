@@ -70,5 +70,20 @@
     </section>
   </main>
   <nav class="bottom-nav" aria-label="Hlavní navigace"><button data-view="radio"><span>◉</span>Rádio</button><button data-view="music"><span>♫</span>Apple Music</button><button data-view="navigation"><span>⌖</span>Navigace</button><button data-view="dashboard" class="selected"><span>◉</span>Dashboard</button><button data-view="diagnostics"><span>⌁</span>Diagnostika</button></nav>
-  <div id="toast" role="status" aria-live="polite"></div><script type="module" src="./js/app.js"></script>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <button id="voiceButton" class="voice-fab" type="button" aria-label="Spustit hlasového asistenta" title="Hlasový asistent"><span>🎙</span></button>
+  <section id="voicePanel" class="voice-panel" hidden role="dialog" aria-modal="true" aria-labelledby="voiceTitle">
+    <div class="voice-panel-head"><div><div class="eyebrow">OBD SMART VOICE</div><h2 id="voiceTitle">Hlasový asistent</h2></div><button id="voiceClose" class="voice-close" type="button" aria-label="Zavřít">×</button></div>
+    <p id="voiceStatus" class="voice-status">Stiskni mikrofon a začni mluvit.</p>
+    <div id="voiceTranscript" class="voice-transcript" aria-live="polite">Příklady: „Pusť Kiss“, „Zobraz aktuální spotřebu“, „Naviguj do Pardubic“.</div>
+    <button id="voiceStart" class="voice-start" type="button"><span>🎙</span><strong>Spustit poslech</strong></button>
+    <p class="voice-note">Hlasový přenos vyžaduje internet, povolený mikrofon a nastavenou serverovou konfiguraci. Ukončení poslechu zavře relaci.</p>
+    <div id="mapChoice" class="map-choice" hidden>
+      <strong id="mapChoiceTitle">Otevřít navigaci</strong>
+      <div><button id="voiceAppleMaps" type="button">Apple Maps</button><button id="voiceGoogleMaps" type="button">Google Maps</button></div>
+    </div>
+  </section>
+  <script src="./js/assistant-config.js"></script>
+  <script type="module" src="./js/app.js"></script>
+  <script type="module" src="./js/voice-assistant.js"></script>
 </body></html>
