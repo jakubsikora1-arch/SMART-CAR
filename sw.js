@@ -1,4 +1,4 @@
-const CACHE = "obd-smart-v2-bluefy";
+const CACHE = "obd-smart-v3-dashboard-radio";
 const FILES = [
   "./", "./index.html", "./manifest.json", "./css/app.css",
   "./js/app.js", "./js/bluetooth.js", "./js/elm327.js", "./js/obd-parser.js"
