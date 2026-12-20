@@ -18,7 +18,7 @@ Bluefy musí v dané verzi zpřístupňovat Web Bluetooth API (navigator.bluetoo
 - Dotykové přepínání spotřeby (aktuální / klouzavý průměr / volnoběh v l/h).
 - Čtení a mazání standardních DTC motoru (Mode 03/04).
 - Internetové rádio s alternativními stream URL a automatickým přechodem na záložní stream, otevření Apple Music, předání cíle do Google/Apple Maps.
-- Hlasový asistent OpenAI Realtime (push-to-talk): ovládání spotřeby, rádia, navigace a vyhledávání Apple Music; serverový token přes Supabase Edge Function. Nasazení viz `docs/VOICE_ASSISTANT_SETUP.md`.
+- Bezplatné hlasové ovládání (push-to-talk) přes systémové Web Speech Recognition: spotřeba, rádio, navigace a vyhledávání Apple Music. Bez OpenAI API a bez vlastního AI serveru.
 - PWA manifest a Service Worker.
 
 ## Ovládání zhasnutí displeje v Bluefy
@@ -38,7 +38,7 @@ GitHub Pages: Settings → Pages → Deploy from branch → main / root. Web Blu
 - Dojezd je pouze orientační odhad z hladiny paliva.
 - Streamovací URL rádií se mohou měnit nebo mít omezení.
 - Apple Music se otevírá externě. Hlasový příkaz otevře vyhledávání přes Universal Link; automatické spuštění skladby nelze zaručit. Plná MusicKit integrace vyžaduje Apple Developer token a autorizaci.
-- Hlasový asistent vyžaduje konfiguraci `js/assistant-config.js`, nasazenou Supabase Edge Function a OpenAI API kredit. GitHub Pages samo neposkytuje bezpečné úložiště tajných klíčů.
+- Hlasové ovládání vyžaduje podporu `SpeechRecognition` nebo `webkitSpeechRecognition` v Bluefy a povolený mikrofon. Některé systémové implementace mohou odesílat řeč ke zpracování přes internet; nejde tedy automaticky o offline rozpoznávání. Pokud Bluefy API neposkytne, hlasové ovládání se nespustí.
 - Standardní OBD-II neznamená značkovou diagnostiku ABS, airbagů, převodovky ani ostatních řídicích jednotek.
 
 Diagnostiku a mazání DTC prováděj pouze při stojícím vozidle. Před vymazáním si kódy poznamenej.
