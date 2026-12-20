@@ -48,12 +48,11 @@ async function start(){
   pc=new RTCPeerConnection();audio=document.createElement("audio");audio.autoplay=true;audio.playsInline=true;audio.hidden=true;document.body.append(audio);
   pc.ontrack=e=>{audio.srcObject=e.streams[0];audio.play().catch(()=>status("Povol přehrávání zvuku."))};
   mic.getTracks().forEach(track=>pc.addTrack(track,mic));
-  dc=pc.createDataChannel("oai-events");dc.onmessage=onEvent;dc.onopen=()=>{activeUI(true);status("Připojeno. Mluv nyní.");$("voiceTranscript").textContent="Jsem připraven."};
+  dc=pc.createDataChannel("oai-events");dc.onmessage=onEvent;dc.onopen=()=>{send({type:"session.update",session:{instructions,tools,tool_choice:"auto",audio:{input:{turn_detection:{type:"server_vad"},transcription:{model:"gpt-4o-mini-transcribe",language:"cs"}},output:{voice:"marin"}}}});activeUI(true);status("Připojeno. Mluv nyní.");$("voiceTranscript").textContent="Jsem připraven."};
   const offer=await pc.createOffer();await pc.setLocalDescription(offer);
   const answer=await fetch("https://api.openai.com/v1/realtime/calls",{method:"POST",headers:{"Authorization":"Bearer "+key,"Content-Type":"application/sdp"},body:offer.sdp});
   if(!answer.ok)throw Error("OpenAI Realtime HTTP "+answer.status);
   await pc.setRemoteDescription({type:"answer",sdp:await answer.text()});
-  dc.addEventListener("open",()=>send({type:"session.update",session:{instructions,tools,tool_choice:"auto",audio:{input:{turn_detection:{type:"server_vad"},transcription:{model:"gpt-4o-mini-transcribe",language:"cs"}},output:{voice:"marin"}}}}),{once:true});
  }catch(e){console.error("[OBD Voice]",e);status(e.message);stop()}
 }
 function stop(){
