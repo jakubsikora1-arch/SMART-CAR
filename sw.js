@@ -1,6 +1,6 @@
-const CACHE = "obd-smart-v5-system-speech";
+const CACHE = "obd-smart-v6-app-icon";
 const FILES = [
-  "./", "./index.html", "./manifest.json", "./css/app.css",
+  "./", "./index.html", "./manifest.json", "./assets/icon.svg", "./css/app.css",
   "./js/app.js", "./js/voice-assistant.js", "./js/bluetooth.js", "./js/elm327.js", "./js/obd-parser.js"
 ];
 self.addEventListener("install", event => {
