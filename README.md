@@ -1,5 +1,7 @@
 # OBD SMART – Car Infotainment
 
+https://jakubsikora1-arch.github.io/OBD_Dashboard/
+
 Responzivní PWA pro iPhone 16 a menší tablet. Primární zobrazení na šířku, po otočení telefonu portrait rozložení.
 
 ## Provoz na iPhonu
