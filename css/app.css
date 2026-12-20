@@ -8,3 +8,57 @@
 .screen-dim-toggle.enabled{color:#2ddc9e;border-color:#23785f;background:#0c2924}
 .screen-dim-toggle:disabled{opacity:.35}
 @media(max-width:420px){.topbar{grid-template-columns:auto 1fr auto auto auto;column-gap:4px}.screen-dim-toggle{width:29px;height:29px;font-size:17px}.data-freshness{font-size:8px}}
+
+/* Dashboard redesign: clean instrument cluster, no unused vehicle panels. */
+.center-status{display:none!important}
+.cockpit{align-items:center}
+.gauge-card{min-width:0;gap:0}
+.gauge{display:block}
+.mini-readout{position:static;width:88%;margin:-2px auto 0;padding:7px 12px;min-height:42px}
+.primary-readouts{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.readout{min-width:0;min-height:66px;align-content:center}
+.readout>span{font-size:clamp(10px,1.1vw,14px)}
+.readout strong{font-size:clamp(17px,2vw,25px);color:var(--cyan)}
+.readout>small{font-size:10px}
+.info-strip{grid-template-columns:repeat(3,minmax(0,1fr))}
+.screen-dim-toggle{opacity:1!important;filter:none!important;color:#cde7f2}
+@media (orientation:landscape) and (min-width:600px){
+ body{padding-left:clamp(12px,2vw,28px);padding-right:clamp(12px,2vw,28px);padding-bottom:calc(58px + env(safe-area-inset-bottom))}
+ .view{padding-top:4px;padding-bottom:0}
+ .cockpit{max-width:900px;grid-template-columns:1fr 1fr;gap:clamp(12px,3vw,40px)}
+ .gauge{width:min(31vh,26vw,290px);max-width:100%}
+ .mini-readout{width:84%;min-height:34px;padding:4px 10px}
+ .mini-readout span{font-size:11px}.mini-readout strong{font-size:15px}
+ .primary-readouts{margin-top:7px;gap:8px}
+ .readout{min-height:48px;padding:6px 10px;gap:1px}
+ .readout>small{display:none}
+ .info-strip{margin:7px 0;gap:8px}
+ .info-card{padding:7px 10px}
+ .info-card span{font-size:10px}.info-card strong{font-size:clamp(15px,2vw,21px);margin:0}.info-card small{display:none}
+ .media-bar{min-height:48px;padding:5px 10px;gap:9px}
+ .album{width:36px;height:36px;font-size:20px}
+ .track-meta{min-width:100px}.track-meta strong{font-size:13px}.track-meta span{font-size:10px}
+ .equalizer{height:24px}.media-control{width:34px;height:34px}.media-control.play{width:40px;height:40px}
+ .bottom-nav{padding:5px 10px;gap:6px;max-width:900px}
+ .bottom-nav button{min-height:40px;font-size:10px}
+}
+@media (orientation:portrait){
+ body{padding-left:12px;padding-right:12px}
+ .cockpit{grid-template-columns:1fr 1fr;gap:6px}
+ .gauge{width:min(43vw,220px);max-width:100%}
+ .mini-readout{width:94%;min-height:42px;padding:6px 8px}
+ .mini-readout span{font-size:10px}.mini-readout strong{font-size:14px}
+ .primary-readouts{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .primary-readouts .readout:last-child{grid-column:1/-1}
+ .readout{min-height:62px;padding:8px 10px}
+ .readout>small{display:block}
+ .info-strip{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+ .info-card{padding:9px 8px}
+ .media-bar{margin-bottom:4px}
+}
+@media(max-width:420px){
+ .topbar{grid-template-columns:auto minmax(0,1fr) auto auto auto;column-gap:4px}
+ .brand{font-size:12px;letter-spacing:1px}
+ .connection{font-size:10px;gap:4px;padding:2px}
+ .data-freshness{font-size:8px}
+}
