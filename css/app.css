@@ -62,3 +62,25 @@
  .connection{font-size:10px;gap:4px;padding:2px}
  .data-freshness{font-size:8px}
 }
+
+/* Push-to-talk voice assistant */
+.voice-fab{position:fixed;z-index:30;right:max(18px,env(safe-area-inset-right));bottom:calc(88px + env(safe-area-inset-bottom));width:58px;height:58px;border:1px solid #35cce9;border-radius:50%;background:linear-gradient(145deg,#20c5e4,#087c9c);color:#001018;box-shadow:0 6px 24px #0009,0 0 18px #25c9e744;font-size:25px}
+.voice-fab:active,.voice-start:active{transform:scale(.97)}
+.voice-fab[aria-pressed="true"]{background:#a83242;border-color:#ff8995;color:white;box-shadow:0 0 18px #ff536655}
+.voice-panel{position:fixed;z-index:40;right:max(14px,env(safe-area-inset-right));bottom:calc(156px + env(safe-area-inset-bottom));width:min(390px,calc(100vw - 28px));padding:17px;border:1px solid #28516a;border-radius:18px;background:linear-gradient(145deg,#102333,#07111b);box-shadow:0 18px 60px #000c}
+.voice-panel[hidden],.map-choice[hidden]{display:none}
+.voice-panel-head{display:flex;align-items:center;justify-content:space-between}
+.voice-panel-head h2{margin:4px 0 0;font-size:20px}
+.voice-close{width:34px;height:34px;border:1px solid #34546a;border-radius:50%;background:#102638;color:#d9eef7;font-size:23px}
+.voice-status{font-size:13px;color:#42d7ef;margin:16px 0 8px}
+.voice-transcript{min-height:62px;padding:12px;border:1px solid #203c50;border-radius:10px;background:#07131e;color:#d9e8ef;font-size:14px;line-height:1.45}
+.voice-start{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin-top:13px;padding:13px;border:0;border-radius:11px;background:#16b9d8;color:#00141b;font-size:15px}
+.voice-start span{font-size:20px}
+.voice-start[aria-pressed="true"]{background:#9e3443;color:#fff}
+.voice-note{font-size:10px;line-height:1.45;color:#819bad;margin:11px 2px 0}
+.map-choice{margin-top:13px;padding:12px;border:1px solid #2a5369;border-radius:11px;background:#0a1a27}
+.map-choice strong{display:block;margin-bottom:9px;font-size:13px}
+.map-choice>div{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.map-choice button{padding:11px;border:1px solid #31566d;border-radius:9px;background:#123146;color:#e5f7fc}
+@media(orientation:landscape) and (min-width:600px){.voice-fab{right:22px;bottom:calc(82px + env(safe-area-inset-bottom))}.voice-panel{bottom:calc(150px + env(safe-area-inset-bottom))}}
+@media(max-width:420px){.voice-fab{width:52px;height:52px;right:13px;bottom:calc(72px + env(safe-area-inset-bottom))}.voice-panel{right:10px;bottom:calc(132px + env(safe-area-inset-bottom))}}
