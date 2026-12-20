@@ -1,68 +1,54 @@
-const $=id=>document.getElementById(id),cfg=window.OBD_ASSISTANT_CONFIG||{};
-let pc=null,dc=null,mic=null,audio=null,active=false,destination="";
-const instructions="Jsi hlasový operátor aplikace OBD SMART. Mluv česky, stručně. Používej pouze dostupné funkce. Spotřeba: aktuální=current, průměrná=average, volnoběh=idle. Navigaci vždy připrav nástrojem navigate_to; uživatel následně vybere Apple Maps nebo Google Maps. Rádio vybírej pouze ze seznamu. Apple Music otevře vyhledávání, ale nemusí automaticky spustit skladbu. Nikdy neovládej ECU ani vozidlo. Nikdy netvrď, že akce uspěla, pokud nástroj vrátí chybu.";
-const tools=[
-{type:"function",name:"set_consumption_view",description:"Přepni zobrazení spotřeby.",parameters:{type:"object",properties:{mode:{type:"string",enum:["current","average","idle"]}},required:["mode"]}},
-{type:"function",name:"play_radio",description:"Spusť dostupnou rozhlasovou stanici.",parameters:{type:"object",properties:{station:{type:"string",enum:["KISS","Evropa 2","SPIN","Radiožurnál","ČRo Dvojka","Frekvence 1"]}},required:["station"]}},
-{type:"function",name:"navigate_to",description:"Připrav hlasem zadaný cíl navigace. Uživatel zvolí mapovou aplikaci.",parameters:{type:"object",properties:{destination:{type:"string"}},required:["destination"]}},
-{type:"function",name:"play_apple_music",description:"Otevři vyhledávání Apple Music pro interpreta, album nebo skladbu.",parameters:{type:"object",properties:{query:{type:"string"}},required:["query"]}},
-{type:"function",name:"stop_radio",description:"Zastav internetové rádio.",parameters:{type:"object",properties:{},required:[]}}
+// OBD SMART – bezplatné hlasové ovládání přes systémové rozpoznávání řeči prohlížeče.
+const $=id=>document.getElementById(id);
+const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+let recognition=null,listening=false,destination="";
+const normalize=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9\s]/g," ").replace(/\s+/g," ").trim();
+const aliases=[
+ {name:"KISS",keys:["kiss","kiss radio","kiss fm"]},
+ {name:"Evropa 2",keys:["evropa dva","evropa 2","evropa","e dvojka"]},
+ {name:"SPIN",keys:["spin","spin radio"]},
+ {name:"Radiožurnál",keys:["radiozurnal","radio zurnal","cesky rozhlas radiozurnal","rozhlas"]},
+ {name:"ČRo Dvojka",keys:["dvojka","cro dvojka","cesky rozhlas dvojka"]},
+ {name:"Frekvence 1",keys:["frekvence jedna","frekvence 1","frekvence"]}
 ];
 function status(s){$("voiceStatus").textContent=s}
-function activeUI(v){active=v;$("voiceButton").setAttribute("aria-pressed",String(v));$("voiceStart").setAttribute("aria-pressed",String(v));$("voiceStart").innerHTML=v?"■ Ukončit poslech":"🎙 Spustit poslech"}
-function send(x){if(dc?.readyState==="open")dc.send(JSON.stringify(x))}
-function tool(name,args){
- const app=window.OBDSMART;if(!app)throw Error("Ovládání aplikace není dostupné.");
- if(name==="set_consumption_view"){if(!app.setConsumptionView(args.mode))throw Error("Neplatný režim spotřeby.");return{ok:true}}
- if(name==="play_radio"){if(!app.playRadio(args.station))throw Error("Stanice není v seznamu.");return{ok:true}}
- if(name==="navigate_to"){destination=String(args.destination||"").trim();if(!destination)throw Error("Chybí cíl.");$("mapChoiceTitle").textContent="Kam navigovat: "+destination;$("mapChoice").hidden=false;status("Vyber Apple Maps nebo Google Maps.");return{ok:true,awaiting_map_choice:true}}
- if(name==="play_apple_music"){app.openAppleMusic(args.query);return{ok:true,notice:"Otevřelo se vyhledávání Apple Music; automatické přehrání nemusí být dostupné."}}
- if(name==="stop_radio"){$("radioStop").click();return{ok:true}}
- throw Error("Nepovolená funkce.");
+function showPanel(){ $("voicePanel").hidden=false; }
+function uiListening(v){listening=v;$("voiceButton").setAttribute("aria-pressed",String(v));$("voiceStart").setAttribute("aria-pressed",String(v));$("voiceStart").innerHTML=v?"■ Ukončit poslech":"🎙 Spustit poslech"}
+function reply(s){$("voiceTranscript").textContent=s;status(s)}
+function stop(){if(recognition){try{recognition.abort()}catch{}recognition=null}uiListening(false)}
+function chooseMap(place){destination=place;$("mapChoiceTitle").textContent="Kam navigovat: "+place;$("mapChoice").hidden=false;reply("Cíl rozpoznán: "+place+". Vyber mapovou aplikaci.")}
+function runCommand(raw){
+ const text=normalize(raw),app=window.OBDSMART;
+ if(!app)throw Error("Ovládání SMART-CAR není načtené.");
+ if(/\b(aktualni|okamzitou|soucasnou) spotrebu\b/.test(text)||text.includes("zobraz aktualni")||text.includes("ukaz aktualni")){app.setConsumptionView("current");return"Zobrazuji aktuální spotřebu."}
+ if(/\b(prumernou|prumerna|prumerne) spotrebu\b/.test(text)||text.includes("zobraz prumer")){app.setConsumptionView("average");return"Zobrazuji průměrnou spotřebu."}
+ if(text.includes("volnobeh")||text.includes("spotrebu na miste")||text.includes("spotrebu pri stani")){app.setConsumptionView("idle");return"Zobrazuji spotřebu při volnoběhu."}
+ if(text.includes("zastav radio")||text.includes("vypni radio")||text==="stop radio"){$("radioStop").click();return"Rádio zastaveno."}
+ const station=aliases.find(s=>s.keys.some(k=>text.includes(normalize(k))));
+ if(station){if(!app.playRadio(station.name))throw Error("Stanici "+station.name+" se nepodařilo spustit.");return"Spouštím "+station.name+"."}
+ const navMatch=text.match(/(?:naviguj|navigace|najdi cestu|zadej cil|jedeme do|jed do|navigovat do|naviguj do)\s+(?:do\s+)?(.+)/);
+ if(navMatch){const place=raw.match(/(?:naviguj|navigace|najdi cestu|zadej c[ií]l|jedeme do|je[dď] do|navigovat do)\s+(?:do\s+)?(.+)/i)?.[1]?.trim()||navMatch[1].trim();if(place.length<2)throw Error("Nerozpoznal jsem cílové místo.");chooseMap(place);return"Vyber mapovou aplikaci."}
+ const musicMatch=raw.match(/(?:pust|spust|pre[hř]ej|najdi|vyhledej)\s+(.+?)\s+(?:na\s+)?apple music/i)||raw.match(/apple music\s+(.+)/i);
+ if(musicMatch){app.openAppleMusic(musicMatch[1].trim());return"Otevírám Apple Music."}
+ if(text.includes("otevri apple music")||text==="apple music"){app.openAppleMusic("");return"Otevírám Apple Music."}
+ throw Error("Příkazu jsem nerozuměl. Zkus například: Pusť Kiss, zobraz aktuální spotřebu nebo naviguj do Pardubic.");
 }
-function onEvent(e){
- let x;try{x=JSON.parse(e.data)}catch{return}
- if(x.type==="input_audio_buffer.speech_started")status("Naslouchám…");
- if(x.type==="input_audio_buffer.speech_stopped")status("Vyhodnocuji příkaz…");
- if(x.type==="response.audio_transcript.delta"||x.type==="response.output_audio_transcript.delta")$("voiceTranscript").textContent+=x.delta||"";
- if(x.type==="response.audio_transcript.done"||x.type==="response.output_audio_transcript.done")if(x.transcript)$("voiceTranscript").textContent=x.transcript;
- if(x.type==="response.function_call_arguments.done"){
-  let args={};try{args=JSON.parse(x.arguments||"{}")}catch{}
-  let result;try{result=tool(x.name,args)}catch(err){result={ok:false,error:err.message}}
-  send({type:"conversation.item.create",item:{type:"function_call_output",call_id:x.call_id,output:JSON.stringify(result)}});
-  send({type:"response.create"});status(result.ok?"Příkaz zpracován.":result.error);
- }
- if(x.type==="response.done")status("Připraven – můžeš zadat další příkaz.");
- if(x.type==="error")status("Chyba Realtime: "+(x.error?.message||"neznámá chyba"));
-}
-async function start(){
- if(active){stop();return}
- if(!cfg.tokenEndpoint||!cfg.supabaseAnonKey){status("Chybí konfigurace serveru. Viz docs/VOICE_ASSISTANT_SETUP.md.");return}
- if(!navigator.mediaDevices?.getUserMedia||!window.RTCPeerConnection){status("Bluefy neposkytuje mikrofon nebo WebRTC.");return}
+function start(){
+ if(listening){stop();return}
+ if(!SpeechRecognition){status("Bluefy neposkytuje Web Speech Recognition. Hlasové rozpoznávání v tomto prostředí není dostupné.");$("voiceTranscript").textContent="Zkusíme ověřit podporu systémového rozpoznávání v Bluefy. Bez SpeechRecognition nelze variantu A spustit.";return}
  try{
-  status("Připravuji hlasové spojení…");$("voiceTranscript").textContent="Připojuji OpenAI Realtime…";
-  const tr=await fetch(cfg.tokenEndpoint,{method:"POST",headers:{"Content-Type":"application/json","apikey":cfg.supabaseAnonKey,"Authorization":"Bearer "+cfg.supabaseAnonKey},body:"{}"});
-  if(!tr.ok)throw Error("Token server HTTP "+tr.status);
-  const t=await tr.json(),key=t.value||t.client_secret?.value;if(!key)throw Error("Server nevrátil krátkodobý token.");
-  mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
-  pc=new RTCPeerConnection();audio=document.createElement("audio");audio.autoplay=true;audio.playsInline=true;audio.hidden=true;document.body.append(audio);
-  pc.ontrack=e=>{audio.srcObject=e.streams[0];audio.play().catch(()=>status("Povol přehrávání zvuku."))};
-  mic.getTracks().forEach(track=>pc.addTrack(track,mic));
-  dc=pc.createDataChannel("oai-events");dc.onmessage=onEvent;dc.onopen=()=>{send({type:"session.update",session:{instructions,tools,tool_choice:"auto",audio:{input:{turn_detection:{type:"server_vad"},transcription:{model:"gpt-4o-mini-transcribe",language:"cs"}},output:{voice:"marin"}}}});activeUI(true);status("Připojeno. Mluv nyní.");$("voiceTranscript").textContent="Jsem připraven."};
-  const offer=await pc.createOffer();await pc.setLocalDescription(offer);
-  const answer=await fetch("https://api.openai.com/v1/realtime/calls",{method:"POST",headers:{"Authorization":"Bearer "+key,"Content-Type":"application/sdp"},body:offer.sdp});
-  if(!answer.ok)throw Error("OpenAI Realtime HTTP "+answer.status);
-  await pc.setRemoteDescription({type:"answer",sdp:await answer.text()});
- }catch(e){console.error("[OBD Voice]",e);status(e.message);stop()}
+  recognition=new SpeechRecognition();recognition.lang="cs-CZ";recognition.continuous=false;recognition.interimResults=false;recognition.maxAlternatives=3;
+  recognition.onstart=()=>{uiListening(true);status("Naslouchám – řekni příkaz.");$("voiceTranscript").textContent="Mluv nyní…"};
+  recognition.onresult=e=>{const alternatives=Array.from(e.results[e.resultIndex]||[]);const transcript=alternatives[0]?.transcript||"";$("voiceTranscript").textContent="Rozpoznáno: „"+transcript+"“";try{reply(runCommand(transcript))}catch(err){status(err.message)}};
+  recognition.onerror=e=>{const messages={not-allowed:"Povol Bluefy přístup k mikrofonu.",service-not-allowed:"Systémová služba rozpoznávání řeči není povolena.",network:"Systémové rozpoznávání vyžaduje síťové připojení.",language-not-supported:"Čeština není v této implementaci rozpoznávání dostupná.",no-speech:"Nebyla zachycena řeč."};status(messages[e.error]||("Chyba rozpoznávání: "+e.error))};
+  recognition.onend=()=>{recognition=null;uiListening(false)};
+  recognition.start();
+ }catch(e){recognition=null;uiListening(false);status("Nelze spustit rozpoznávání: "+e.message)}
 }
-function stop(){
- if(dc){try{dc.close()}catch{}dc=null}if(pc){try{pc.close()}catch{}pc=null}
- if(mic){mic.getTracks().forEach(t=>t.stop());mic=null}if(audio){audio.pause();audio.srcObject=null;audio.remove();audio=null}
- activeUI(false);
-}
-$("voiceButton").addEventListener("click",()=>{$("voicePanel").hidden=false;void start()});
-$("voiceStart").addEventListener("click",()=>active?stop():void start());
+$("voiceButton").addEventListener("click",()=>{showPanel();start()});
+$("voiceStart").addEventListener("click",start);
 $("voiceClose").addEventListener("click",()=>{$("voicePanel").hidden=true;stop()});
 $("voiceAppleMaps").addEventListener("click",()=>{if(!destination)return;window.OBDSMART.openNavigation(destination,"apple");$("mapChoice").hidden=true;status("Otevírám Apple Maps.")});
 $("voiceGoogleMaps").addEventListener("click",()=>{if(!destination)return;window.OBDSMART.openNavigation(destination,"google");$("mapChoice").hidden=true;status("Otevírám Google Maps.")});
-document.addEventListener("visibilitychange",()=>{if(document.hidden&&active){stop();status("Hlasová relace ukončena při opuštění aplikace.")}});
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&listening){stop();status("Poslech ukončen při opuštění aplikace.")}});
+if(!SpeechRecognition){$("voiceStart").disabled=true;status("Rozpoznávání řeči není dostupné v tomto prohlížeči.");$("voiceTranscript").textContent="Bluefy musí podporovat SpeechRecognition nebo webkitSpeechRecognition."}
